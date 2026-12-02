@@ -38,6 +38,8 @@ export default function HomeScreen({ navigation }) {
       setLoadError(null);
     } catch (error) {
       console.error(error);
+      // The server no longer knows this patient (e.g. a different/reset database): sign out
+      if (error?.response?.status === 404) { setPatientId(null); return; }
       setLoadError(getErrorMessage(error, 'Could not load your dashboard.'));
     } finally {
       setLoading(false);

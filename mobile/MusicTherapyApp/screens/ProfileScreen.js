@@ -37,6 +37,7 @@ export default function ProfileScreen({ navigation }) {
       setLoadError(null);
     } catch (error) {
       console.error(error);
+      if (error?.response?.status === 404) { setPatientId(null); return; }
       setLoadError(getErrorMessage(error, 'Could not load your profile.'));
     } finally {
       setLoading(false);
