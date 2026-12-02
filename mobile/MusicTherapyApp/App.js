@@ -8,7 +8,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useFonts } from 'expo-font';
 import { CormorantGaramond_400Regular, CormorantGaramond_600SemiBold } from '@expo-google-fonts/cormorant-garamond';
 import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold } from '@expo-google-fonts/inter';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AuthContext, AuthProvider } from './AuthContext';
 import { ThemeProvider, useTheme } from './ThemeContext';
@@ -73,6 +73,7 @@ function HomeStack() {
 
 function MainTabs() {
   const { colors } = useTheme();
+  const insets = useSafeAreaInsets(); // keeps labels clear of the Android gesture bar / iPhone home indicator
 
   return (
     <Tab.Navigator
@@ -94,7 +95,7 @@ function MainTabs() {
         },
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.textSecondary,
-        tabBarStyle: { paddingBottom: 6, paddingTop: 4, height: 62, backgroundColor: colors.background, borderTopWidth: 1, borderTopColor: colors.border, elevation: 0, shadowOpacity: 0 },
+        tabBarStyle: { paddingBottom: Math.max(insets.bottom, 6), paddingTop: 6, height: 56 + Math.max(insets.bottom, 6), backgroundColor: colors.background, borderTopWidth: 1, borderTopColor: colors.border, elevation: 0, shadowOpacity: 0 },
         tabBarLabelStyle: { fontSize: 10, fontFamily: 'Inter_500Medium', letterSpacing: 0.8 },
         ...headerOptions(colors),
         headerShown: true,
