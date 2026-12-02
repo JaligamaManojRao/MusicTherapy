@@ -36,8 +36,9 @@ export default function ProfileScreen({ navigation }) {
       setPatient(await getPatient(patientId));
       setLoadError(null);
     } catch (error) {
-      console.error(error);
+      // Expected when the saved login belongs to another database: sign out quietly
       if (error?.response?.status === 404) { setPatientId(null); return; }
+      console.error(error);
       setLoadError(getErrorMessage(error, 'Could not load your profile.'));
     } finally {
       setLoading(false);
