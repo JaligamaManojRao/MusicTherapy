@@ -1,15 +1,21 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Image, ActivityIndicator, Alert } from 'react-native';
+import { View, StyleSheet, ScrollView, TouchableOpacity, Image, Alert } from 'react-native';
+import Text from '../components/Text';
 import { Ionicons } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
 import { endTherapySession, getErrorMessage } from '../services/api';
 import { useTheme } from '../ThemeContext';
-import { BreathingOrb, Badge } from '../components/ui';
+import { BreathingOrb, Badge, Eyebrow, Hairline, PrimaryButton, space, type } from '../components/ui';
 import FeedbackSheet from '../components/FeedbackSheet';
 import { usePlayer } from '../components/Player';
 
+const formatTime = (totalSeconds) => {
+  const mins = Math.floor(totalSeconds / 60);
+  const secs = totalSeconds % 60;
+  return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+};
+
 export default function TherapySessionScreen({ route, navigation }) {
-  const { colors, shadow, radius } = useTheme();
+  const { colors } = useTheme();
   const { sessionData } = route.params;
   const [startTime] = useState(Date.now());
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
@@ -20,49 +26,14 @@ export default function TherapySessionScreen({ route, navigation }) {
   // Stop music when leaving the session screen
   useEffect(() => stop, [stop]);
 
-  const safeTracks = Array.isArray(sessionData.recommended_tracks) ? sessionData.recommended_tracks : [];
-  const safeSpecialists = Array.isArray(sessionData.specialists) ? sessionData.specialists : [];
+  const tracks = Array.isArray(sessionData.recommended_tracks) ? sessionData.recommended_tracks : [];
+  const specialists = Array.isArray(sessionData.specialists) ? sessionData.specialists : [];
+  const vitals = sessionData.vital_signs || {};
 
   useEffect(() => {
-    const interval = setInterval(() => {
-      setElapsedSeconds(Math.floor((Date.now() - startTime) / 1000));
-    }, 1000);
+    const interval = setInterval(() => setElapsedSeconds(Math.floor((Date.now() - startTime) / 1000)), 1000);
     return () => clearInterval(interval);
   }, [startTime]);
-
-  const formatTime = (totalSeconds) => {
-    const mins = Math.floor(totalSeconds / 60);
-    const secs = totalSeconds % 60;
-    return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
-  };
-
-  const getAnxietyBadgeStyle = (level) => {
-    switch (level) {
-      case 'HIGH': return { bg: '#fee2e2', text: '#b91c1c', label: 'HIGH ANXIETY' };
-      case 'MEDIUM': return { bg: '#ffedd5', text: '#c2410c', label: 'MEDIUM ANXIETY' };
-      default: return { bg: '#d1fae5', text: '#047857', label: 'LOW ANXIETY' };
-    }
-  };
-
-  const badgeStyle = getAnxietyBadgeStyle(sessionData.anxiety_level);
-
-  const renderTrackItem = ({ item }) => (
-    <TouchableOpacity style={[styles.trackCard, { backgroundColor: colors.card }, shadow]} onPress={() => toggle(item)} accessibilityRole="button" accessibilityLabel={`Play ${item.title}`}>
-      {item.album_art_url ? (
-        <Image source={{ uri: item.album_art_url }} style={styles.trackImage} />
-      ) : (
-        <View style={[styles.trackImage, { backgroundColor: colors.accent, justifyContent: 'center', alignItems: 'center' }]}>
-          <Ionicons name="musical-notes" size={26} color={colors.primary} />
-        </View>
-      )}
-      <View style={styles.trackInfo}>
-        <Text style={[styles.trackTitle, { color: colors.text }]} numberOfLines={1}>{item.title}</Text>
-        <Text style={[styles.trackArtist, { color: colors.textSecondary }]} numberOfLines={1}>{item.artist}</Text>
-        <Text style={[styles.trackDetails, { color: colors.primary }]}>{item.tempo ? `${item.tempo} BPM • ` : ''}{formatTime(item.duration || 0)}</Text>
-      </View>
-      <Ionicons name={currentId === item.spotify_track_id && playing ? 'pause-circle' : 'play-circle'} size={36} color={colors.primary} />
-    </TouchableOpacity>
-  );
 
   const handleComplete = async (feedback = {}) => {
     setLoading(true);
@@ -78,141 +49,114 @@ export default function TherapySessionScreen({ route, navigation }) {
     }
   };
 
+  const Vital = ({ label, value }) => (
+    <View style={styles.vital}>
+      <Text style={{ color: colors.text, fontSize: 22, fontFamily: 'Inter_500Medium' }}>{value ?? '—'}</Text>
+      <Text style={[type.caption, { color: colors.textSecondary, marginTop: 2 }]}>{label}</Text>
+    </View>
+  );
+
   return (
-    <View style={[styles.container, { backgroundColor: colors.background }]}>
-      <ScrollView showsVerticalScrollIndicator={false}>
-        <LinearGradient colors={[colors.primary, colors.primaryDark]} style={styles.topHeader}>
-          <Text style={styles.sessionLabel}>ACTIVE SESSION</Text>
-          <Text style={styles.timerText}>{formatTime(elapsedSeconds)}</Text>
-          <View style={{ marginTop: 6 }}>
-            <BreathingOrb size={130} light />
-          </View>
-          <Text style={styles.idText}>ID: {sessionData.session_id}</Text>
-        </LinearGradient>
-
-        <View style={styles.content}>
-          {/* Vitals Summary Card */}
-          <View style={[styles.vitalsCard, { backgroundColor: colors.card }, shadow]}>
-            <View style={styles.anxietyRow}>
-              <Text style={[styles.anxietyTitle, { color: colors.text }]}>Anxiety Analysis</Text>
-              <Badge level={sessionData.anxiety_level} />
-            </View>
-
-            <View style={styles.vitalsGrid}>
-              <VitalIcon icon="heart" label="BPM" value={sessionData.vital_signs.heart_rate} color="#ef4444" colors={colors} />
-              <VitalIcon icon="fitness" label="BP" value={sessionData.vital_signs.blood_pressure} color="#3b82f6" colors={colors} />
-              <VitalIcon icon="pulse" label="GSR" value={sessionData.vital_signs.gsr_value} color="#f59e0b" colors={colors} />
-              <VitalIcon icon="thermometer" label="TEMP" value={sessionData.vital_signs.body_temperature} color="#10b981" colors={colors} />
-            </View>
-          </View>
-
-          {sessionData.foot_massage_recommended && (
-            <LinearGradient colors={['#ecfdf5', '#f0fdf4']} style={[styles.kansyaCard, shadow]}>
-              <View style={styles.kansyaHeader}>
-                <Ionicons name="sparkles" size={20} color="#059669" />
-                <Text style={styles.kansyaTitle}>Therapeutic Recommendation</Text>
-              </View>
-              <Text style={styles.kansyaMain}>Kansya Thali foot massage is recommended alongside this playlist to maximize relaxation.</Text>
-            </LinearGradient>
-          )}
-
-          <Text style={[styles.sectionTitle, { color: colors.text }]}>Curated Playlist</Text>
-          {safeTracks.map((item, idx) => (
-            <View key={item.spotify_track_id || idx}>
-              {renderTrackItem({ item })}
-            </View>
-          ))}
-
-          {safeSpecialists && safeSpecialists.length > 0 && (
-            <View style={styles.specialistSection}>
-              <View style={styles.alertHeader}>
-                <Ionicons name="alert-circle" size={24} color={colors.error} />
-                <Text style={[styles.alertTitle, { color: colors.error }]}>High Risk: Specialist Support</Text>
-              </View>
-              <Text style={[styles.alertDesc, { color: colors.textSecondary }]}>Based on your vitals, we recommend consulting these specialists in Mumbai:</Text>
-
-              {safeSpecialists.map((doc, idx) => (
-                <View key={idx} style={[styles.docCard, { backgroundColor: colors.card }, shadow]}>
-                  <Text style={[styles.docName, { color: colors.text }]}>{doc.name}</Text>
-                  <Text style={[styles.docSpec, { color: colors.error }]}>{doc.specialty}</Text>
-                  <View style={styles.docHospitalRow}>
-                    <Ionicons name="business" size={14} color={colors.textSecondary} />
-                    <Text style={[styles.docHospital, { color: colors.textSecondary }]}>{doc.hospital}</Text>
-                  </View>
-                  <View style={styles.docHospitalRow}>
-                    <Ionicons name="call" size={14} color={colors.primary} />
-                    <Text style={[styles.docPhone, { color: colors.primary }]}>{doc.phone}</Text>
-                  </View>
-                </View>
-              ))}
-            </View>
-          )}
-
-          <TouchableOpacity style={styles.completeBtn} onPress={() => setSheetOpen(true)} disabled={loading}>
-            <LinearGradient colors={[colors.primary, colors.primaryDark]} style={styles.btnGradient}>
-              <Text style={styles.btnText}>Finish Session</Text>
-            </LinearGradient>
-          </TouchableOpacity>
-
-          <View style={{ height: 50 }} />
+    <View style={{ flex: 1, backgroundColor: colors.background }}>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
+        {/* Timer + breathing */}
+        <View style={styles.top}>
+          <Eyebrow>Active session</Eyebrow>
+          <Text style={{ color: colors.text, fontSize: 64, fontFamily: 'Inter_400Regular', letterSpacing: -2, marginVertical: 6 }}>{formatTime(elapsedSeconds)}</Text>
+          <BreathingOrb size={150} />
+          <Text style={[type.caption, { color: colors.textSecondary, marginTop: 14 }]}>{sessionData.session_id}</Text>
         </View>
+
+        {/* Anxiety analysis */}
+        <Hairline />
+        <View style={styles.analysisHead}>
+          <Text style={{ color: colors.text, fontSize: 24, fontWeight: '600' }}>Anxiety analysis</Text>
+          <Badge level={sessionData.anxiety_level} />
+        </View>
+        <View style={styles.vitalsRow}>
+          <Vital label="BPM" value={vitals.heart_rate} />
+          <Vital label="BP" value={vitals.blood_pressure} />
+          <Vital label="GSR" value={vitals.gsr_value} />
+          <Vital label="TEMP °F" value={vitals.body_temperature} />
+        </View>
+        <Hairline />
+
+        {sessionData.foot_massage_recommended && (
+          <View style={[styles.note, { backgroundColor: colors.accent, borderColor: colors.border }]}>
+            <Ionicons name="leaf-outline" size={20} color={colors.primary} />
+            <View style={{ flex: 1, marginLeft: space.m }}>
+              <Eyebrow>Kansya Thali</Eyebrow>
+              <Text style={{ color: colors.text, fontSize: 14, lineHeight: 21, marginTop: 4 }}>
+                A foot massage is recommended alongside this playlist to deepen relaxation.
+              </Text>
+            </View>
+          </View>
+        )}
+
+        {/* Playlist */}
+        <Eyebrow style={{ marginTop: space.xxl, marginBottom: space.s }}>Your playlist</Eyebrow>
+        <Hairline />
+        {tracks.map((item, idx) => {
+          const active = currentId === item.spotify_track_id && playing;
+          return (
+            <View key={item.spotify_track_id || idx}>
+              <TouchableOpacity style={styles.track} onPress={() => toggle(item)} accessibilityRole="button" accessibilityLabel={`${active ? 'Pause' : 'Play'} ${item.title}`} activeOpacity={0.6}>
+                {item.album_art_url ? (
+                  <Image source={{ uri: item.album_art_url }} style={styles.art} />
+                ) : (
+                  <View style={[styles.art, { backgroundColor: colors.accent, justifyContent: 'center', alignItems: 'center' }]}>
+                    <Ionicons name="musical-notes-outline" size={22} color={colors.primary} />
+                  </View>
+                )}
+                <View style={{ flex: 1, marginHorizontal: space.l }}>
+                  <Text style={{ color: colors.text, fontSize: 15, fontWeight: '500' }} numberOfLines={1}>{item.title}</Text>
+                  <Text style={{ color: colors.textSecondary, fontSize: 13, marginTop: 2 }} numberOfLines={1}>
+                    {item.artist}{item.duration ? ` · ${formatTime(item.duration)}` : ''}
+                  </Text>
+                </View>
+                <Ionicons name={active ? 'pause-circle-outline' : 'play-circle-outline'} size={34} color={colors.primary} />
+              </TouchableOpacity>
+              <Hairline />
+            </View>
+          );
+        })}
+
+        {specialists.length > 0 && (
+          <View style={{ marginTop: space.xxl }}>
+            <Eyebrow style={{ color: colors.error }}>Specialist support</Eyebrow>
+            <Text style={{ color: colors.text, fontSize: 24, fontWeight: '600', marginTop: 4, marginBottom: 6 }}>Consider speaking to someone</Text>
+            <Text style={[type.body, { color: colors.textSecondary, marginBottom: space.l }]}>
+              Based on your vitals, these specialists in Mumbai may help.
+            </Text>
+            <Hairline />
+            {specialists.map((doc, idx) => (
+              <View key={idx}>
+                <View style={{ paddingVertical: 16 }}>
+                  <Text style={{ color: colors.text, fontSize: 16, fontWeight: '500' }}>{doc.name}</Text>
+                  <Text style={{ color: colors.primary, fontSize: 13, marginTop: 2 }}>{doc.specialty}</Text>
+                  <Text style={{ color: colors.textSecondary, fontSize: 13, marginTop: 4 }}>{doc.hospital} · {doc.phone}</Text>
+                </View>
+                <Hairline />
+              </View>
+            ))}
+          </View>
+        )}
+
+        <PrimaryButton title="Finish session" onPress={() => setSheetOpen(true)} disabled={loading} style={{ marginTop: 40, alignSelf: 'stretch' }} />
       </ScrollView>
+
       <FeedbackSheet visible={sheetOpen} saving={loading} onSubmit={handleComplete} onSkip={() => handleComplete({})} />
     </View>
   );
 }
 
-function VitalIcon({ icon, label, value, color, colors }) {
-  return (
-    <View style={styles.vitalItem}>
-      <View style={[styles.vitalIconBg, { backgroundColor: color + '15' }]}>
-        <Ionicons name={icon} size={20} color={color} />
-      </View>
-      <Text style={[styles.vitalValue, { color: colors.text }]}>{value}</Text>
-      <Text style={[styles.vitalLabel, { color: colors.textSecondary }]}>{label}</Text>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
-  container: { flex: 1 },
-  topHeader: { paddingTop: 32, paddingBottom: 56, alignItems: 'center', borderBottomLeftRadius: 40, borderBottomRightRadius: 40 },
-  sessionLabel: { color: 'rgba(255,255,255,0.7)', fontSize: 12, fontWeight: 'bold', letterSpacing: 2 },
-  timerText: { color: '#fff', fontSize: 64, fontWeight: '300', marginVertical: 10 },
-  idText: { color: 'rgba(255,255,255,0.5)', fontSize: 12 },
-  content: { paddingHorizontal: 20, marginTop: -30 },
-  vitalsCard: { borderRadius: 25, padding: 20, marginBottom: 25 },
-  anxietyRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 },
-  anxietyTitle: { fontSize: 18, fontWeight: 'bold' },
-  badge: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 10 },
-  badgeText: { fontSize: 12, fontWeight: 'bold' },
-  vitalsGrid: { flexDirection: 'row', justifyContent: 'space-between' },
-  vitalItem: { alignItems: 'center', flex: 1 },
-  vitalIconBg: { width: 40, height: 40, borderRadius: 20, justifyContent: 'center', alignItems: 'center', marginBottom: 8 },
-  vitalValue: { fontSize: 16, fontWeight: 'bold' },
-  vitalLabel: { fontSize: 10, fontWeight: '600' },
-  kansyaCard: { borderRadius: 20, padding: 20, marginBottom: 25, borderLeftWidth: 5, borderLeftColor: '#10b981' },
-  kansyaHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: 10 },
-  kansyaTitle: { color: '#065f46', fontSize: 14, fontWeight: 'bold', marginLeft: 8 },
-  kansyaMain: { color: '#065f46', fontSize: 13, lineHeight: 20 },
-  sectionTitle: { fontSize: 20, fontWeight: 'bold', marginBottom: 20 },
-  trackCard: { flexDirection: 'row', alignItems: 'center', padding: 12, borderRadius: 15, marginBottom: 15 },
-  trackImage: { width: 60, height: 60, borderRadius: 10 },
-  trackInfo: { flex: 1, marginLeft: 15 },
-  trackTitle: { fontSize: 16, fontWeight: 'bold' },
-  trackArtist: { fontSize: 14, marginVertical: 2 },
-  trackDetails: { fontSize: 12, fontWeight: '600' },
-  completeBtn: { marginTop: 10, borderRadius: 20, overflow: 'hidden' },
-  btnGradient: { paddingVertical: 18, alignItems: 'center' },
-  btnText: { color: '#fff', fontSize: 18, fontWeight: 'bold' },
-  specialistSection: { marginTop: 10, marginBottom: 20 },
-  alertHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: 10 },
-  alertTitle: { fontSize: 18, fontWeight: 'bold', marginLeft: 8 },
-  alertDesc: { fontSize: 13, marginBottom: 15, lineHeight: 18 },
-  docCard: { borderRadius: 15, padding: 15, marginBottom: 12 },
-  docName: { fontSize: 15, fontWeight: 'bold' },
-  docSpec: { fontSize: 13, fontWeight: '600', marginVertical: 4 },
-  docHospitalRow: { flexDirection: 'row', alignItems: 'center', marginTop: 4 },
-  docHospital: { fontSize: 12, marginLeft: 6 },
-  docPhone: { fontSize: 12, marginLeft: 6, fontWeight: 'bold' }
+  content: { paddingHorizontal: 28, paddingTop: 12, paddingBottom: 60 },
+  top: { alignItems: 'center', paddingBottom: 28 },
+  analysisHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingTop: 22, paddingBottom: 6 },
+  vitalsRow: { flexDirection: 'row', paddingVertical: 18 },
+  vital: { flex: 1, alignItems: 'flex-start' },
+  note: { flexDirection: 'row', alignItems: 'flex-start', padding: 16, borderWidth: 1, borderRadius: 12, marginTop: 24 },
+  track: { flexDirection: 'row', alignItems: 'center', paddingVertical: 14 },
+  art: { width: 54, height: 54, borderRadius: 8 },
 });

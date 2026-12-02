@@ -1,5 +1,6 @@
 import React, { useContext, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Switch, Alert } from 'react-native';
+import { View, StyleSheet, ScrollView, TouchableOpacity, Switch, Alert } from 'react-native';
+import Text from '../components/Text';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../ThemeContext';
 import { AuthContext } from '../AuthContext';
@@ -105,7 +106,7 @@ const styles = StyleSheet.create({
   itemContent: { flex: 1 },
   itemTitle: { fontSize: 16, fontWeight: '600' },
   itemSubtitle: { fontSize: 12, marginTop: 2 },
-  logoutBtn: { backgroundColor: '#fff', padding: 18, borderRadius: 15, alignItems: 'center', marginTop: 10, borderWidth: 1, borderColor: '#ffebee' },
-  logoutText: { color: '#d32f2f', fontWeight: 'bold', fontSize: 16 },
+  logoutBtn: { backgroundColor: 'transparent', height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', marginTop: 10, borderWidth: 1, borderColor: '#9A4034' },
+  logoutText: { color: '#9A4034', fontWeight: '500', fontSize: 15, letterSpacing: 0.6 },
   footerText: { textAlign: 'center', color: '#999', fontSize: 12, marginTop: 30 }
 });

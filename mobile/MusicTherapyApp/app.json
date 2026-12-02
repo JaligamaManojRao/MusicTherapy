@@ -19,7 +19,8 @@
       "package": "com.kjsomaiya.musictherapy"
     },
     "plugins": [
-      "expo-audio"
+      "expo-audio",
+      "expo-font"
     ]
   }
 }

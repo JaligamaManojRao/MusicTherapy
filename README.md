@@ -1,34 +1,110 @@
-# Personalized Music Intervention for Chronic Disease Management using Kansya Thali
+# 🎵 Personalized Music Intervention for Chronic Disease Management using Kansya Thali
 
-A healthcare system with a rule-based anxiety-scoring engine that:
-1. Collects real-time physiological data from IoT sensors.
-2. Analyzes anxiety levels using a multi-parameter scoring algorithm.
-3. Recommends personalized therapeutic music via the Spotify Web API.
-4. Suggests Kansya Thali (traditional foot massage) therapy when indicated by patient history or active stress parameters.
-5. Provides a Mobile Frontend App for patient therapy progression.
-6. Stores all physiological records and sessions in a highly structured MySQL database.
+A mobile and web health app that reads a patient's vital signs, estimates their anxiety level with a rule-based scoring engine, and then plays calming music matched to their condition. When it is clinically indicated, it also recommends a traditional **Kansya Thali foot massage** to go with the session.
+
+> ⚠️ **Disclaimer:** This is an academic project. It is not a medical device and does not give medical advice. Always consult a qualified doctor.
 
 ## 🎓 Academic Project Info
-**Team**: Om Gohel (A2-31), Manoj Rao Jaligama (A2-33), Heramb Ghanekar (A2-39)
-**Guide**: Prof. Swati Shinde
-**Institution**: K.J. Somaiya Institute of Technology, Mumbai
-**Course**: Semester VII (Major Project A) - Academic Year 2025-26
+| | |
+|---|---|
+| **Team** | Om Gohel (A2-31), Manoj Rao Jaligama (A2-33), Heramb Ghanekar (A2-39) |
+| **Guide** | Prof. Swati Shinde |
+| **Institution** | K.J. Somaiya Institute of Technology, Mumbai |
+| **Course** | Semester VII (Major Project A), Academic Year 2025-26 |
 
-## 🏗️ System Architecture
-- **Frontend App**: React Native (Expo SDK 54, React Navigation)
-- **Backend API**: Python 3.9+ with FastAPI (Uvicorn, Pydantic, SQLAlchemy)
-- **Database**: MySQL 8.0+
-- **Recommendation Engine**: Rules-based Vital Scoring + Content-based filtering via Spotify API 
+---
 
-## 📋 Table of Contents & Guidelines
-Check out the provided sub-documents for a step-by-step setup and demo procedures:
-1. **[Setup & Installation Guide](./SETUP_GUIDE.md)**: Detailed commands for starting on Mac.
-2. **[API Documentation](./API_DOCUMENTATION.md)**: Explore the different custom-made router endpoints.
-3. **Postman collection**: import `postman/MusicTherapy.postman_collection.json` and `postman/MusicTherapy.local.postman_environment.json`, then run the folders top to bottom (IDs are passed between requests automatically).
-4. **[Functional Testing Guide](./TESTING_GUIDE.md)**: Use as a presentation script to demonstrate real-time workflow safely.
+## ✨ Features
+- **Vital-sign capture:** heart rate, blood pressure, SpO₂, body temperature (°F) and GSR (skin response), with range validation and typical-value hints.
+- **Anxiety detection:** a transparent multi-parameter scoring engine gives **LOW / MEDIUM / HIGH**.
+- **Personalised music:** tracks are chosen from the anxiety level and the patient's medical history (BP, insomnia, anxiety, diabetes and so on). The app plays 30-second previews.
+- **Kansya Thali recommendation:** suggested for chronic foot issues, a foot-issue flag, HIGH anxiety, or MEDIUM anxiety with diabetes or hypertension.
+- **Specialist directory:** a Mumbai directory of music therapists and psychiatrists, with tap-to-call. It also appears automatically on HIGH anxiety.
+- **Session feedback:** the user records how they feel afterwards plus a 1–5 star rating, which gives a **before/after** comparison.
+- **History and weekly report:** past sessions with anxiety badges, and a 7-day summary of sessions, time listened and how often music helped.
+- **Breathing guide:** an animated 4-second in / 4-second out guide on Home and during sessions.
+- **Light and dark mode**, persistent login and a Music Library tab.
+- Runs on **iOS, Android and web** from one codebase.
 
-## 🚀 Key Technical Highlights
-- **Scalable ORM Setup**: Utilized SQLAlchemy 2.0 with Cascading logic across 8 unique relational tables.
-- **RESTful Compliance**: Integrated Pydantic data schemas correctly, throwing exact HTTP validations automatically.
-- **Native UI/UX Excellence**: Built fully dynamic screens on React Native complete with Pull-to-Refresh hooks, linear gradients, and clean icon tracking.
-- **Advanced Mock Logic**: Seamless simulated mock vitals algorithm that maps directly into the backend anxiety engine and translates flawlessly through the mobile UI interface without relying heavily on embedded external sensors for basic presentation scopes.
+## 🏗️ Architecture
+
+```
+ ┌────────────────────────┐   HTTP/JSON    ┌───────────────────────┐      ┌───────────────┐
+ │ Mobile / Web app       │ ─────────────► │ FastAPI backend       │ ───► │ MySQL 8       │
+ │ React Native + Expo 54 │ ◄───────────── │ SQLAlchemy · Pydantic │ ◄─── │ 8 tables      │
+ └────────────────────────┘                 └──────────┬────────────┘      └───────────────┘
+        ▲  30s previews                                │
+        └──────────────────────────────  Spotify API ──┴── iTunes Search API (automatic fallback)
+```
+
+| Layer | Technology |
+|---|---|
+| Frontend | React Native 0.81, Expo SDK 54, React Navigation, expo-audio |
+| Backend | Python 3.9+, FastAPI, SQLAlchemy 2, Pydantic 2, Uvicorn |
+| Database | MySQL 8 |
+| Music | Spotify Web API (Spotipy), with the free iTunes Search API as fallback |
+| DevOps | Docker + Docker Compose, Postman collection |
+
+## 📁 Project Structure
+```
+MusicTherapy/
+├── backend/python-backend/   FastAPI app (routes, models, services), Dockerfile, requirements
+├── mobile/MusicTherapyApp/   Expo app (screens, components, services)
+├── database/                 schema.sql + sample_data.sql
+├── postman/                  Postman collection + environment
+├── arduino/                  (placeholder) AD8232 ECG sensor sketch
+├── docker-compose.yml        MySQL + API in one command
+├── README.md                 ← you are here
+├── USER_GUIDE.md             how to use the app
+├── SETUP_GUIDE.md            install and run (Docker or manual), troubleshooting
+├── API_DOCUMENTATION.md      every endpoint
+└── TESTING_GUIDE.md          demo script and test checklist
+```
+
+## 🚀 Quick Start
+
+### Option A: Docker (easiest, database and API)
+```bash
+docker compose up --build
+```
+- API docs: <http://localhost:8080/docs>. The database is created and seeded with 4 sample patients automatically.
+- Then start the app (it runs on your machine, not in Docker):
+```bash
+cd mobile/MusicTherapyApp
+npm install
+npx expo start        # press w for web, or scan the QR code with Expo Go
+```
+
+### Option B: Manual
+See **[SETUP_GUIDE.md](./SETUP_GUIDE.md)** for the full step-by-step (MySQL, backend venv, Expo).
+
+> No IP configuration is needed. The app finds the API on the same machine that runs `expo start`.
+
+## 🧠 How the anxiety engine works
+Each reading adds points, and the total decides the level (**≥ 7 HIGH, ≥ 3 MEDIUM, otherwise LOW**):
+
+| Signal | Points |
+|---|---|
+| Heart rate | >100 → 4 · >85 → 3 · >75 → 1 · <55 → 2 |
+| Blood pressure | >150/95 → 4 · >135/88 → 3 · >125/82 → 2 |
+| GSR (µS) | >8 → 4 · >6 → 3 · >4 → 2 · >2 → 1 |
+| Body temp (°F) | >101 → 3 · >99.5 → 1 |
+| HRV (estimated) | <25 → 3 · <45 → 2 · <60 → 1 |
+
+This is a **rule-based** engine, not a machine-learning model. It is simple, explainable and easy to audit. See `backend/python-backend/app/services/anxiety_detection.py`.
+
+## 📚 Documentation
+- 📖 [User Guide](./USER_GUIDE.md): how to use the app
+- 🛠️ [Setup Guide](./SETUP_GUIDE.md): install, run, troubleshoot
+- 🔌 [API Documentation](./API_DOCUMENTATION.md) and the [Postman collection](./postman/)
+- ✅ [Testing Guide](./TESTING_GUIDE.md)
+
+## ⚠️ Known Limitations
+- **Login is email-only** (no password or token). It is fine for a demo, but add real authentication before real patients use it.
+- **Vitals are entered by hand.** The ECG screen and `wsa.py` simulate data, and the AD8232 Arduino sketch is not written yet.
+- **HRV is an estimate**, not a measurement.
+- **Spotify** needs the app owner to have Premium (otherwise the API returns 403). The app falls back to iTunes automatically.
+- Music is not a substitute for medical treatment.
+
+## 🔭 Future Work
+Real sensor integration (AD8232 ECG, GSR), a machine-learning anxiety classifier, JWT authentication, cloud deployment, push-notification reminders, and doctor-facing dashboards.

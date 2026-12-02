@@ -1,22 +1,34 @@
-# Music Therapy Backend
+# Music Therapy Backend (FastAPI)
 
-This is the FastAPI backend for the Personalized Music Intervention System.
+REST API for the Music Therapy system: patients, vitals, anxiety scoring, music recommendations and sessions.
 
-## Architecture
-- **Framework:** FastAPI
-- **Database:** MySQL + SQLAlchemy ORM
-- **External Integration:** Spotify Web API (via Spotipy)
+## Stack
+FastAPI · SQLAlchemy 2 · Pydantic 2 · MySQL 8 · Spotipy (Spotify) with an iTunes fallback.
 
-## Setup Requirements
-1. Python 3.11+
-2. MySQL 8.0+
-3. Spotify Developer Credentials
+## Run
+```bash
+python3 -m venv venv && source venv/bin/activate     # Python 3.9–3.12
+pip install -r requirements.txt
+cp .env.example .env                                  # edit DB password / Spotify keys (never commit .env)
+uvicorn app.main:app --reload --host 0.0.0.0 --port 8080
+```
+Docs: <http://localhost:8080/docs>. Or use Docker from the repo root: `docker compose up --build`.
 
-## Quick Start
-1. Create a virtual environment: `python3 -m venv venv`
-2. Activate it: `source venv/bin/activate` 
-3. Install dependencies: `pip install -r requirements.txt`
-4. Setup your `.env` file (copy from `.env.example`)
-5. Run the server: `uvicorn app.main:app --reload --host 0.0.0.0 --port 8080`
+## Layout
+```
+app/
+  main.py                   app, CORS, routers
+  routes/                   patient_routes.py · therapy_routes.py · music_routes.py
+  services/
+    anxiety_detection.py    rule-based LOW/MEDIUM/HIGH scoring
+    music_recommendation.py query building + Kansya Thali logic + specialists
+    spotify_service.py      Spotify search with iTunes fallback
+  models/patient.py         SQLAlchemy tables
+  utils/database.py         engine + session dependency
+config.py                   settings from .env
+```
 
-Visit `http://localhost:8080/docs` to view the auto-generated API documentation.
+## Notes
+- Body temperature is **°F** (Celsius is auto-converted).
+- Inputs are validated (e.g. heart rate 20–250); invalid data returns 422.
+- Login is email-only (demo). See [API_DOCUMENTATION.md](../../API_DOCUMENTATION.md) for every endpoint.

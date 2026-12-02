@@ -1,16 +1,30 @@
 import React, { useState, useContext, useCallback } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
-import { View, Text, StyleSheet, ScrollView, ActivityIndicator, TouchableOpacity, Alert } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
+import { View, StyleSheet, ScrollView, ActivityIndicator, TouchableOpacity } from 'react-native';
+import Text from '../components/Text';
 import { Ionicons } from '@expo/vector-icons';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { getPatient, getErrorMessage } from '../services/api';
 import { AuthContext } from '../AuthContext';
-
 import { useTheme } from '../ThemeContext';
+import { Eyebrow, Hairline, PrimaryButton, space, type } from '../components/ui';
+
+const getInitials = (name) => (name ? name.split(' ').map(n => n[0]).join('').toUpperCase().substring(0, 2) : '');
+
+// 2004-04-15 -> 15 April 2004
+const prettyDate = (iso) => {
+  if (!iso) return 'Not set';
+  const d = new Date(`${iso}T00:00:00`);
+  return isNaN(d) ? iso : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+};
+
+const parseMaybeJson = (value, fallback) => {
+  if (typeof value !== 'string') return value ?? fallback;
+  try { return JSON.parse(value); } catch (e) { return fallback; }
+};
 
 export default function ProfileScreen({ navigation }) {
   const { colors } = useTheme();
-  
   const [patient, setPatient] = useState(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(null);
@@ -19,8 +33,7 @@ export default function ProfileScreen({ navigation }) {
   const fetchPatient = async () => {
     try {
       setLoading(true);
-      const data = await getPatient(patientId);
-      setPatient(data);
+      setPatient(await getPatient(patientId));
       setLoadError(null);
     } catch (error) {
       console.error(error);
@@ -30,21 +43,16 @@ export default function ProfileScreen({ navigation }) {
     }
   };
 
-  useFocusEffect(
-    useCallback(() => {
-      if (patientId) fetchPatient();
-    }, [patientId])
-  );
+  // Refetch whenever the tab is focused so edits made elsewhere show up
+  useFocusEffect(useCallback(() => { if (patientId) fetchPatient(); }, [patientId]));
 
   if (!loading && !patient) {
     return (
-      <View style={[styles.loadingContainer, { backgroundColor: colors.background }]}>
+      <View style={[styles.centered, { backgroundColor: colors.background }]}>
         <Text style={{ color: colors.error, textAlign: 'center', paddingHorizontal: 30 }}>{loadError}</Text>
-        <TouchableOpacity onPress={fetchPatient} style={{ marginTop: 20 }}>
-          <Text style={{ color: colors.primary, fontSize: 16, fontWeight: 'bold' }}>Try again</Text>
-        </TouchableOpacity>
-        <TouchableOpacity onPress={() => setPatientId(null)} style={{ marginTop: 20 }}>
-          <Text style={{ color: colors.textSecondary }}>Logout</Text>
+        <PrimaryButton title="Try again" onPress={fetchPatient} style={{ marginTop: space.xl, alignSelf: 'stretch', marginHorizontal: 60 }} />
+        <TouchableOpacity onPress={() => setPatientId(null)} style={{ marginTop: space.l }}>
+          <Text style={{ color: colors.textSecondary }}>Log out</Text>
         </TouchableOpacity>
       </View>
     );
@@ -52,135 +60,95 @@ export default function ProfileScreen({ navigation }) {
 
   if (loading && !patient) {
     return (
-      <View style={[styles.loadingContainer, { backgroundColor: colors.background }]}>
-        <ActivityIndicator size="large" color={colors.primary} />
+      <View style={[styles.centered, { backgroundColor: colors.background }]}>
+        <ActivityIndicator size="small" color={colors.primary} />
       </View>
     );
   }
 
-  const getInitials = (name) => {
-    if (!name) return '';
-    return name.split(' ').map(n => n[0]).join('').toUpperCase().substring(0,2);
-  };
+  const medical = parseMaybeJson(patient.medical_history, {});
+  const foot = parseMaybeJson(patient.foot_related_issues, []);
+  const footList = Array.isArray(foot) ? foot : [];
 
-  const safeMedicalHistory = typeof patient.medical_history === 'string' 
-    ? (function(){ try { return JSON.parse(patient.medical_history); } catch(e){ return {}; } })() 
-    : (patient.medical_history || {});
-    
-  const safeFootIssues = typeof patient.foot_related_issues === 'string'
-    ? (function(){ try { const p = JSON.parse(patient.foot_related_issues); return Array.isArray(p) ? p : []; } catch(e){ return []; } })()
-    : (Array.isArray(patient.foot_related_issues) ? patient.foot_related_issues : []);
+  const details = [
+    ['Date of birth', prettyDate(patient.date_of_birth)],
+    ['Age', patient.age ?? 'Not set'],
+    ['Gender', patient.gender || 'Not specified'],
+    ['Phone', patient.phone || 'Not specified'],
+    ['Email', patient.email],
+  ];
 
   return (
-    <ScrollView style={[styles.container, { backgroundColor: colors.background }]}>
-      {/* Header Profile Section */}
-      <LinearGradient colors={[colors.primary, colors.primaryDark]} style={styles.header}>
-        <TouchableOpacity 
-          style={styles.settingsBtn} 
-          onPress={() => navigation.navigate('Home', { screen: 'Settings' })}
-        >
-          <Ionicons name="settings-outline" size={24} color="#fff" />
-        </TouchableOpacity>
-        <View style={styles.avatar}>
-          <Text style={styles.avatarText}>{getInitials(patient.name)}</Text>
-        </View>
-        <Text style={styles.name}>{patient.name}</Text>
-        <Text style={styles.idText}>ID: {patient.patient_id}</Text>
-      </LinearGradient>
-
-      {/* Basic Info */}
-      <View style={styles.section}>
-        <Text style={[styles.sectionTitle, { color: colors.text }]}>Basic Information</Text>
-        <View style={[styles.card, { backgroundColor: colors.card }]}>
-          <View style={[styles.infoRow, { borderBottomColor: colors.border }]}>
-            <Text style={[styles.label, { color: colors.textSecondary }]}>Name:</Text>
-            <Text style={[styles.value, { color: colors.text }]}>{patient.name}</Text>
-          </View>
-
-          <View style={[styles.infoRow, { borderBottomColor: colors.border }]}>
-            <Text style={[styles.label, { color: colors.textSecondary }]}>DOB (YYYY-MM-DD):</Text>
-            <Text style={[styles.value, { color: colors.text }]}>{patient.date_of_birth || 'Not set'}</Text>
-          </View>
-
-          <View style={[styles.infoRow, { borderBottomColor: colors.border }]}>
-            <Text style={[styles.label, { color: colors.textSecondary }]}>Age:</Text>
-            <Text style={[styles.value, { color: colors.text }]}>{patient.age ?? 'Not set'}</Text>
-          </View>
-
-          <View style={[styles.infoRow, { borderBottomColor: colors.border }]}>
-            <Text style={[styles.label, { color: colors.textSecondary }]}>Gender:</Text>
-            <Text style={[styles.value, { color: colors.text }]}>{patient.gender || 'Not specified'}</Text>
-          </View>
-
-          <View style={[styles.infoRow, { borderBottomColor: colors.border }]}>
-            <Text style={[styles.label, { color: colors.textSecondary }]}>Phone:</Text>
-            <Text style={[styles.value, { color: colors.text }]}>{patient.phone || 'Not specified'}</Text>
-          </View>
-
-          <View style={[styles.infoRow, { borderBottomColor: colors.border }]}>
-            <Text style={[styles.label, { color: colors.textSecondary }]}>Email:</Text>
-            <Text style={[styles.value, { color: colors.text }]}>{patient.email}</Text>
-          </View>
-        </View>
-      </View>
-
-      {/* Medical History */}
-      <View style={styles.section}>
-        <Text style={[styles.sectionTitle, { color: colors.text }]}>Medical History</Text>
-        <View style={[styles.card, { backgroundColor: colors.card }]}>
-          {Object.entries(safeMedicalHistory).map(([condition, severity], idx) => (
-            <View key={idx} style={styles.tagRow}>
-              <Ionicons name="medical" size={16} color={colors.error} />
-              <Text style={[styles.tagText, { color: colors.text }]}>{condition} ({severity})</Text>
-            </View>
-          ))}
-        </View>
-      </View>
-
-      {/* Foot Issues */}
-      <View style={styles.section}>
-        <Text style={[styles.sectionTitle, { color: colors.text }]}>Current Foot Related Issues</Text>
-        <View style={[styles.card, { backgroundColor: colors.card }]}>
-          {safeFootIssues && safeFootIssues.length > 0 ? (
-            safeFootIssues.map((issue, idx) => (
-              <View key={idx} style={styles.tagRow}>
-                <Ionicons name="walk" size={16} color="#ed6c02" />
-                <Text style={[styles.tagText, { color: colors.text }]}>{issue}</Text>
-              </View>
-            ))
-          ) : (
-            <Text style={[styles.noDataText, { color: colors.textSecondary }]}>No foot related issues reported.</Text>
-          )}
-        </View>
-      </View>
-
-      <TouchableOpacity style={styles.logoutBtn} onPress={() => setPatientId(null)}>
-        <Text style={styles.logoutText}>Logout</Text>
+    <ScrollView style={{ backgroundColor: colors.background }} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <TouchableOpacity
+        style={styles.settingsBtn}
+        onPress={() => navigation.navigate('Home', { screen: 'Settings' })}
+        accessibilityRole="button"
+        accessibilityLabel="Settings"
+      >
+        <Ionicons name="settings-outline" size={22} color={colors.text} />
       </TouchableOpacity>
-      
-      <View style={{height: 40}} />
+
+      <View style={styles.identity}>
+        <View style={[styles.avatar, { borderColor: colors.primary }]}>
+          <Text style={{ color: colors.primary, fontSize: 34, fontWeight: '600' }}>{getInitials(patient.name)}</Text>
+        </View>
+        <Text style={{ color: colors.text, fontSize: 32, fontWeight: '600', marginTop: space.l, textAlign: 'center' }}>{patient.name}</Text>
+        <Text style={[type.caption, { color: colors.textSecondary, marginTop: 6 }]}>Patient ID · {patient.patient_id}</Text>
+      </View>
+
+      <Eyebrow style={styles.sectionLabel}>Details</Eyebrow>
+      <Hairline />
+      {details.map(([label, value]) => (
+        <View key={label}>
+          <View style={styles.row}>
+            <Text style={{ color: colors.textSecondary, fontSize: 14 }}>{label}</Text>
+            <Text style={{ color: colors.text, fontSize: 15, fontWeight: '500', flexShrink: 1, textAlign: 'right', marginLeft: space.l }}>{String(value)}</Text>
+          </View>
+          <Hairline />
+        </View>
+      ))}
+
+      <Eyebrow style={styles.sectionLabel}>Medical history</Eyebrow>
+      <Hairline />
+      {Object.keys(medical).length === 0 ? (
+        <View style={styles.row}><Text style={{ color: colors.textSecondary, fontStyle: 'italic' }}>Nothing recorded.</Text></View>
+      ) : (
+        Object.entries(medical).map(([condition, severity]) => (
+          <View key={condition}>
+            <View style={styles.row}>
+              <Text style={{ color: colors.text, fontSize: 15, fontWeight: '500' }}>{condition}</Text>
+              <Text style={{ color: colors.textSecondary, fontSize: 14 }}>{String(severity)}</Text>
+            </View>
+            <Hairline />
+          </View>
+        ))
+      )}
+
+      <Eyebrow style={styles.sectionLabel}>Foot health</Eyebrow>
+      <Hairline />
+      {footList.length === 0 ? (
+        <View style={styles.row}><Text style={{ color: colors.textSecondary, fontStyle: 'italic' }}>No foot-related issues reported.</Text></View>
+      ) : (
+        footList.map((issue, i) => (
+          <View key={`${issue}-${i}`}>
+            <View style={styles.row}><Text style={{ color: colors.text, fontSize: 15 }}>{issue}</Text></View>
+            <Hairline />
+          </View>
+        ))
+      )}
+
+      <PrimaryButton title="Log out" variant="outline" onPress={() => setPatientId(null)} style={{ marginTop: 40, alignSelf: 'stretch' }} />
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1 },
-  loadingContainer: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  header: { padding: 30, alignItems: 'center', borderBottomLeftRadius: 30, borderBottomRightRadius: 30, elevation: 5, position: 'relative' },
-  settingsBtn: { position: 'absolute', top: 40, right: 20, zIndex: 10 },
-  avatar: { width: 80, height: 80, backgroundColor: 'rgba(255,255,255,0.3)', borderRadius: 40, justifyContent: 'center', alignItems: 'center', marginBottom: 15 },
-  avatarText: { fontSize: 32, fontWeight: 'bold', color: '#fff' },
-  name: { fontSize: 24, fontWeight: 'bold', color: '#fff' },
-  idText: { fontSize: 14, color: '#e0e0e0', marginTop: 5 },
-  section: { paddingHorizontal: 20, marginTop: 20 },
-  sectionTitle: { fontSize: 18, fontWeight: 'bold', marginBottom: 10 },
-  card: { padding: 15, borderRadius: 12, elevation: 1 },
-  infoRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 8, borderBottomWidth: 1 },
-  label: { fontSize: 15, flex: 1 },
-  value: { fontSize: 15, fontWeight: '500', flex: 1, textAlign: 'right' },
-  tagRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 5 },
-  tagText: { marginLeft: 10, fontSize: 15 },
-  noDataText: { fontSize: 14, fontStyle: 'italic', textAlign: 'center', paddingVertical: 10 },
-  logoutBtn: { marginHorizontal: 20, marginTop: 20, backgroundColor: '#ffebee', padding: 15, borderRadius: 10, alignItems: 'center', borderWidth: 1, borderColor: '#ffcdd2' },
-  logoutText: { color: '#d32f2f', fontSize: 16, fontWeight: 'bold' }
+  centered: { flex: 1, justifyContent: 'center', alignItems: 'center' },
+  content: { paddingHorizontal: 28, paddingBottom: 60, paddingTop: 12 },
+  settingsBtn: { alignSelf: 'flex-end', padding: 8 },
+  identity: { alignItems: 'center', marginBottom: 12 },
+  avatar: { width: 96, height: 96, borderRadius: 48, borderWidth: 1, justifyContent: 'center', alignItems: 'center' },
+  sectionLabel: { marginTop: 36, marginBottom: 10 },
+  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 16 },
 });

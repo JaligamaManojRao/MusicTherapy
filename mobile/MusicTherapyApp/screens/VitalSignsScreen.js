@@ -1,9 +1,10 @@
 import React, { useState, useEffect, useContext } from 'react';
-import { View, Text, TextInput, StyleSheet, TouchableOpacity, ScrollView, Alert, ActivityIndicator, Switch } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
+import { View, TextInput, StyleSheet, TouchableOpacity, ScrollView, Alert, ActivityIndicator, Switch } from 'react-native';
+import Text from '../components/Text';
 import { savePhysiologicalData, getPatient, getErrorMessage } from '../services/api';
 import { AuthContext } from '../AuthContext';
 import { useTheme } from '../ThemeContext';
+import { PrimaryButton, Eyebrow, space } from '../components/ui';
 
 export default function VitalSignsScreen({ navigation }) {
   const { colors } = useTheme();
@@ -97,7 +98,7 @@ export default function VitalSignsScreen({ navigation }) {
   return (
     <ScrollView style={[styles.container, { backgroundColor: colors.background }]}>
       <Text style={[styles.infoText, { color: colors.textSecondary }]}>
-        ⚪ Enter current physiological readings to evaluate anxiety level before starting therapy.
+        Enter your current readings to evaluate anxiety level before starting therapy.
       </Text>
 
       {/* Profile Data (Read-only) */}
@@ -209,28 +210,24 @@ export default function VitalSignsScreen({ navigation }) {
         </View>
       </View>
 
-      <TouchableOpacity style={styles.buttonContainer} onPress={handleSave} disabled={loading}>
-        <LinearGradient colors={[colors.primary, colors.primaryDark]} style={styles.button}>
-          {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>Save Vital Signs</Text>}
-        </LinearGradient>
-      </TouchableOpacity>
+      <PrimaryButton title="Save vital signs" onPress={handleSave} loading={loading} style={{ marginBottom: 40 }} />
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, padding: 20 },
+  container: { flex: 1, paddingHorizontal: 24, paddingTop: 12 },
   loadingContainer: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   infoText: { fontSize: 14, marginBottom: 20, fontStyle: 'italic' },
   profileDataCard: { flexDirection: 'row', borderRadius: 12, padding: 15, marginBottom: 20, borderWidth: 1 },
   profileItem: { flex: 1, alignItems: 'center' },
   profileLabel: { fontSize: 12, textTransform: 'uppercase', marginBottom: 4 },
   profileValue: { fontSize: 18, fontWeight: 'bold' },
-  card: { borderRadius: 15, padding: 20, elevation: 2, shadowColor: '#000', shadowOpacity: 0.1, marginBottom: 30 },
+  card: { borderRadius: 14, padding: 20, marginBottom: 28, borderWidth: 1, borderColor: 'rgba(128,128,128,0.2)' },
   inputGroup: { marginBottom: 15 },
   row: { flexDirection: 'row' },
   label: { fontSize: 14, fontWeight: '600', marginBottom: 8 },
-  input: { borderWidth: 1, borderRadius: 10, padding: 12, fontSize: 16 },
+  input: { borderWidth: 1, borderRadius: 8, padding: 12, fontSize: 16, fontFamily: 'Inter_400Regular' },
   switchRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 10 },
   switchContainer: { flexDirection: 'row', alignItems: 'center' },
   buttonContainer: { marginBottom: 40 },

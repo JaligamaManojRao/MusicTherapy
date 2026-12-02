@@ -1,11 +1,12 @@
 import React, { useState, useContext } from 'react';
-import { View, Text, TextInput, StyleSheet, TouchableOpacity, Alert, ActivityIndicator, ScrollView } from 'react-native';
+import { View, TextInput, StyleSheet, TouchableOpacity, Alert, ActivityIndicator, ScrollView } from 'react-native';
+import Text from '../components/Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AuthContext } from '../AuthContext';
 import { loginPatient, registerPatient, getErrorMessage } from '../services/api';
-import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../ThemeContext';
+import { PrimaryButton, Eyebrow, Hairline, space, type } from '../components/ui';
 
 // Whole years between a YYYY-MM-DD date and today; null when the date is not a real calendar date
 const parseDob = (value) => {
@@ -30,8 +31,7 @@ const PREDEFINED_USERS = [
 ];
 
 export default function LoginScreen() {
-  const { colors, radius, shadow, dark } = useTheme();
-  const fieldBg = dark ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.5)';
+  const { colors } = useTheme();
   const [email, setEmail] = useState('');
   const [isRegistering, setIsRegistering] = useState(false);
   const [name, setName] = useState('');
@@ -123,185 +123,113 @@ export default function LoginScreen() {
     }
   };
 
+  const field = (label, props) => (
+    <View style={{ marginBottom: space.l }}>
+      <Eyebrow style={{ color: colors.textSecondary, marginBottom: 2 }}>{label}</Eyebrow>
+      <TextInput
+        placeholderTextColor={colors.textSecondary}
+        style={[styles.input, { color: colors.text, borderBottomColor: colors.border, fontFamily: 'Inter_400Regular' }]}
+        {...props}
+      />
+    </View>
+  );
+
+  const genderBtn = (g) => (
+    <TouchableOpacity
+      key={g}
+      onPress={() => setGender(g)}
+      accessibilityRole="button"
+      accessibilityState={{ selected: gender === g }}
+      style={[styles.genderBtn, { borderColor: gender === g ? colors.primary : colors.border, backgroundColor: gender === g ? colors.accent : 'transparent' }]}
+    >
+      <Text style={{ color: gender === g ? colors.text : colors.textSecondary, fontWeight: gender === g ? '600' : '400' }}>{g}</Text>
+    </TouchableOpacity>
+  );
+
   return (
-    <View style={styles.container}>
-      <LinearGradient colors={[colors.primary, colors.primaryDark]} style={styles.fullBg} />
-      
-      <SafeAreaView style={styles.content}>
-        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', paddingVertical: 40 }}>
-          <View style={styles.topSection}>
-             <View style={styles.logoCircle}>
-                <Ionicons name="musical-notes" size={40} color="#fff" />
-             </View>
-             <Text style={styles.appTitle}>Personalised Music Intervention</Text>
+    <SafeAreaView edges={['top', 'bottom']} style={{ flex: 1, backgroundColor: colors.background }}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
+          <View style={styles.top}>
+            <View style={[styles.mark, { borderColor: colors.primary }]}>
+              <Ionicons name="musical-notes-outline" size={30} color={colors.primary} />
+            </View>
+            <Text style={[styles.title, { color: colors.text }]}>Personalised{"\n"}Music Intervention</Text>
+            <Text style={{ color: colors.textSecondary, fontSize: 14, marginTop: 10, textAlign: 'center' }}>
+              Calm, guided by how you feel.
+            </Text>
           </View>
 
-          <View style={[styles.loginCard, { backgroundColor: colors.glass }]}>
-             <Text style={[styles.cardTitle, { color: colors.text }]}>{isRegistering ? "Create Account" : "Welcome Back"}</Text>
-             
-             <View style={[styles.inputContainer, { backgroundColor: fieldBg }]}>
-                <Ionicons name="mail-outline" size={20} color={colors.textSecondary} style={styles.inputIcon} />
-                <TextInput 
-                  style={[styles.input, { color: colors.text }]} 
-                  placeholder="Email Address" 
-                  placeholderTextColor={colors.textSecondary}
-                  value={email}
-                  onChangeText={setEmail}
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  keyboardType="email-address"
-                />
-             </View>
+          <Eyebrow style={{ marginBottom: space.l }}>{isRegistering ? 'Create account' : 'Welcome back'}</Eyebrow>
 
-             {isRegistering && (
-               <View>
-                 <View style={[styles.inputContainer, { backgroundColor: fieldBg }]}>
-                    <Ionicons name="person-outline" size={20} color={colors.textSecondary} style={styles.inputIcon} />
-                    <TextInput 
-                      style={[styles.input, { color: colors.text }]} 
-                      placeholder="Full Name" 
-                      placeholderTextColor={colors.textSecondary}
-                      value={name}
-                      onChangeText={setName}
-                    />
-                 </View>
+          {field('Email', { value: email, onChangeText: setEmail, placeholder: 'you@example.com', autoCapitalize: 'none', autoCorrect: false, keyboardType: 'email-address' })}
 
-                 <View style={styles.row}>
-                   <View style={[styles.inputContainer, { backgroundColor: fieldBg, flex: 1, marginRight: 10, backgroundColor: dark ? 'rgba(255,255,255,0.05)' : 'rgba(255,255,255,0.3)' }]}>
-                      <TextInput 
-                        style={[styles.input, { color: colors.text, opacity: 0.8 }]} 
-                        placeholder="Age" 
-                        placeholderTextColor={colors.textSecondary}
-                        value={age ? age.toString() : ''}
-                        editable={false}
-                      />
-                   </View>
-                   <View style={[styles.genderContainer, { flex: 1.5, backgroundColor: fieldBg }]}>
-                      <TouchableOpacity 
-                        style={[styles.genderBtn, gender === 'Male' && { backgroundColor: colors.primary }]} 
-                        onPress={() => setGender('Male')}
-                      >
-                        <Text style={[styles.genderText, gender === 'Male' && { color: '#fff' }]}>Male</Text>
-                      </TouchableOpacity>
-                      <TouchableOpacity 
-                        style={[styles.genderBtn, gender === 'Female' && { backgroundColor: colors.primary }]} 
-                        onPress={() => setGender('Female')}
-                      >
-                        <Text style={[styles.genderText, gender === 'Female' && { color: '#fff' }]}>Female</Text>
-                      </TouchableOpacity>
-                   </View>
-                 </View>
+          {isRegistering && (
+            <View>
+              {field('Full name', { value: name, onChangeText: setName, placeholder: 'Your name' })}
+              {field('Phone', { value: phone, onChangeText: setPhone, placeholder: '+91 98765 43210', keyboardType: 'phone-pad' })}
+              {field('Date of birth', { value: dateOfBirth, onChangeText: setDateOfBirth, placeholder: 'YYYY-MM-DD' })}
+              <View style={styles.row}>
+                <View style={{ flex: 1, marginRight: space.l }}>{field('Height (cm)', { value: height, onChangeText: setHeight, keyboardType: 'number-pad' })}</View>
+                <View style={{ flex: 1 }}>{field('Weight (kg)', { value: weight, onChangeText: setWeight, keyboardType: 'number-pad' })}</View>
+              </View>
+              <View style={styles.row}>
+                <View style={{ flex: 1, marginRight: space.l }}>
+                  <Eyebrow style={{ color: colors.textSecondary, marginBottom: 8 }}>Age</Eyebrow>
+                  <Text style={{ color: colors.text, fontSize: 18, paddingVertical: 10 }}>{age || '—'}</Text>
+                </View>
+                <View style={{ flex: 2 }}>
+                  <Eyebrow style={{ color: colors.textSecondary, marginBottom: 8 }}>Gender</Eyebrow>
+                  <View style={styles.row}>{['Male', 'Female'].map(genderBtn)}</View>
+                </View>
+              </View>
+            </View>
+          )}
 
-                 <View style={[styles.inputContainer, { backgroundColor: fieldBg }]}>
-                    <Ionicons name="call-outline" size={20} color={colors.textSecondary} style={styles.inputIcon} />
-                    <TextInput 
-                      style={[styles.input, { color: colors.text }]} 
-                      placeholder="Phone Number" 
-                      placeholderTextColor={colors.textSecondary}
-                      value={phone}
-                      onChangeText={setPhone}
-                      keyboardType="phone-pad"
-                    />
-                 </View>
+          <PrimaryButton title={isRegistering ? 'Create account' : 'Sign in'} onPress={handleMainAction} loading={loading} style={{ marginTop: space.l }} />
 
-                 <View style={styles.row}>
-                   <View style={[styles.inputContainer, { backgroundColor: fieldBg, flex: 1, marginRight: 10 }]}>
-                      <TextInput 
-                        style={[styles.input, { color: colors.text }]} 
-                        placeholder="Height (cm)" 
-                        placeholderTextColor={colors.textSecondary}
-                        value={height}
-                        onChangeText={setHeight}
-                        keyboardType="number-pad"
-                      />
-                   </View>
-                   <View style={[styles.inputContainer, { backgroundColor: fieldBg, flex: 1 }]}>
-                      <TextInput 
-                        style={[styles.input, { color: colors.text }]} 
-                        placeholder="Weight (kg)" 
-                        placeholderTextColor={colors.textSecondary}
-                        value={weight}
-                        onChangeText={setWeight}
-                        keyboardType="number-pad"
-                      />
-                   </View>
-                 </View>
+          <View style={styles.dividerRow}>
+            <View style={{ flex: 1 }}><Hairline /></View>
+            <Text style={[type.caption, { color: colors.textSecondary, marginHorizontal: space.m }]}>Quick access</Text>
+            <View style={{ flex: 1 }}><Hairline /></View>
+          </View>
 
-                 <View style={[styles.inputContainer, { backgroundColor: fieldBg }]}>
-                    <Ionicons name="calendar-outline" size={20} color={colors.textSecondary} style={styles.inputIcon} />
-                    <TextInput 
-                      style={[styles.input, { color: colors.text }]} 
-                      placeholder="DOB (YYYY-MM-DD)" 
-                      placeholderTextColor={colors.textSecondary}
-                      value={dateOfBirth}
-                      onChangeText={setDateOfBirth}
-                    />
-                 </View>
-               </View>
-             )}
-
-             <TouchableOpacity style={styles.mainBtn} onPress={handleMainAction} disabled={loading}>
-                <LinearGradient colors={[colors.primary, colors.primaryDark]} style={styles.btnGradient}>
-                   {loading ? (
-                     <ActivityIndicator color="#fff" />
-                   ) : (
-                     <Text style={styles.btnText}>{isRegistering ? "Register" : "Sign In"}</Text>
-                   )}
-                </LinearGradient>
-             </TouchableOpacity>
-
-             <View style={styles.dividerRow}>
-                <View style={[styles.line, { backgroundColor: colors.border }]} />
-                <Text style={[styles.dividerText, { color: colors.textSecondary }]}>OR QUICK ACCESS</Text>
-                <View style={[styles.line, { backgroundColor: colors.border }]} />
-             </View>
-
-             <View style={styles.quickSelectGrid}>
-                {PREDEFINED_USERS.map((user, idx) => (
-                  <TouchableOpacity key={idx} style={[styles.userChip, { backgroundColor: colors.card }, shadow]} onPress={() => handleQuickSelect(user)}>
-                     <Text style={[styles.userChipText, { color: colors.primary }]}>{user.name.split(' ')[0]}</Text>
-                  </TouchableOpacity>
-                ))}
-             </View>
+          <View style={styles.quickGrid}>
+            {PREDEFINED_USERS.map((user) => (
+              <TouchableOpacity
+                key={user.email}
+                style={[styles.chip, { borderColor: colors.border }]}
+                onPress={() => handleQuickSelect(user)}
+                disabled={loading}
+                accessibilityRole="button"
+                accessibilityLabel={`Sign in as ${user.name}`}
+              >
+                <Text style={{ color: colors.text, fontSize: 14, fontWeight: '500' }}>{user.name.split(' ')[0]}</Text>
+              </TouchableOpacity>
+            ))}
           </View>
 
           <TouchableOpacity onPress={() => setIsRegistering(!isRegistering)} style={styles.switchBtn}>
-             <Text style={styles.switchText}>
-               {isRegistering ? "Already have an account? Sign In" : "New patient? Create an account"}
-             </Text>
+            <Text style={{ color: colors.primary, fontSize: 14, fontWeight: '500' }}>
+              {isRegistering ? 'Already have an account? Sign in' : 'New patient? Create an account'}
+            </Text>
           </TouchableOpacity>
         </ScrollView>
-      </SafeAreaView>
-    </View>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1 },
-  fullBg: { ...StyleSheet.absoluteFillObject },
-  content: { flex: 1, paddingHorizontal: 25 },
-  topSection: { alignItems: 'center', marginBottom: 40 },
-  logoCircle: { width: 80, height: 80, borderRadius: 40, backgroundColor: 'rgba(255,255,255,0.2)', justifyContent: 'center', alignItems: 'center', marginBottom: 15 },
-  appTitle: { color: '#fff', fontSize: 32, fontWeight: 'bold', letterSpacing: 1, textAlign: 'center' },
-  appTagline: { color: 'rgba(255,255,255,0.8)', fontSize: 14, fontWeight: '500' },
-  loginCard: { borderRadius: 30, padding: 30, paddingVertical: 40 },
-  cardTitle: { fontSize: 24, fontWeight: 'bold', marginBottom: 25, textAlign: 'center' },
-  inputContainer: { flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(255,255,255,0.5)', borderRadius: 15, paddingHorizontal: 15, marginBottom: 15 },
-  inputIcon: { marginRight: 10 },
-  input: { flex: 1, height: 55, fontSize: 16 },
-  mainBtn: { borderRadius: 15, overflow: 'hidden', marginTop: 10 },
-  btnGradient: { paddingVertical: 18, alignItems: 'center' },
-  btnText: { color: '#fff', fontSize: 16, fontWeight: 'bold' },
-  dividerRow: { flexDirection: 'row', alignItems: 'center', marginVertical: 25 },
-  line: { flex: 1, height: 1 },
-  dividerText: { marginHorizontal: 10, fontSize: 10, fontWeight: 'bold', letterSpacing: 1 },
-  quickSelectGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center' },
-  userChip: { paddingHorizontal: 15, paddingVertical: 10, borderRadius: 12, margin: 5 },
-  userChipText: { fontSize: 13, fontWeight: 'bold' },
-  switchBtn: { marginTop: 30, alignItems: 'center' },
-  switchText: { color: '#fff', fontSize: 14, fontWeight: '500', opacity: 0.9 },
-  row: { flexDirection: 'row' },
-  genderContainer: { flexDirection: 'row', backgroundColor: 'rgba(255,255,255,0.5)', borderRadius: 15, padding: 4, marginBottom: 15, alignItems: 'center' },
-  genderBtn: { flex: 1, paddingVertical: 12, alignItems: 'center', borderRadius: 12 },
-  genderText: { fontSize: 14, fontWeight: '600', color: '#555' }
+  content: { paddingHorizontal: 32, paddingVertical: 40, flexGrow: 1, justifyContent: 'center' },
+  top: { alignItems: 'center', marginBottom: 44 },
+  mark: { width: 68, height: 68, borderRadius: 34, borderWidth: 1, justifyContent: 'center', alignItems: 'center', marginBottom: 22 },
+  title: { fontSize: 36, fontWeight: '600', textAlign: 'center', lineHeight: 40 },
+  input: { fontSize: 17, paddingVertical: 10, borderBottomWidth: 1 },
+  row: { flexDirection: 'row', alignItems: 'flex-end' },
+  genderBtn: { flex: 1, paddingVertical: 11, alignItems: 'center', borderWidth: 1, marginRight: -1 },
+  dividerRow: { flexDirection: 'row', alignItems: 'center', marginVertical: 30 },
+  quickGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center' },
+  chip: { paddingHorizontal: 18, paddingVertical: 10, borderWidth: 1, borderRadius: 999, margin: 4 },
+  switchBtn: { marginTop: 32, alignItems: 'center' },
 });

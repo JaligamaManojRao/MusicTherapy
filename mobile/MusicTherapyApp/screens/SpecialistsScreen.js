@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, FlatList, TouchableOpacity, Linking, ActivityIndicator } from 'react-native';
+import { View, StyleSheet, FlatList, TouchableOpacity, Linking, ActivityIndicator } from 'react-native';
+import Text from '../components/Text';
 import { Ionicons } from '@expo/vector-icons';
 import { getSpecialists } from '../services/api';
 
@@ -49,9 +50,9 @@ export default function SpecialistsScreen() {
         <Text style={[styles.detailText, { color: colors.textSecondary }]}>{item.address}</Text>
       </View>
       
-      <TouchableOpacity style={[styles.callButton, { backgroundColor: colors.primary }]} onPress={() => handleCall(item.phone)}>
-        <Ionicons name="call" size={18} color="#fff" />
-        <Text style={styles.callButtonText}>Call {item.phone}</Text>
+      <TouchableOpacity style={[styles.callButton, { backgroundColor: colors.ink }]} onPress={() => handleCall(item.phone)}>
+        <Ionicons name="call-outline" size={18} color={colors.onInk} />
+        <Text style={[styles.callButtonText, { color: colors.onInk }]}>Call {item.phone}</Text>
       </TouchableOpacity>
     </View>
   );
@@ -102,6 +103,6 @@ const styles = StyleSheet.create({
   specialty: { fontSize: 14, fontWeight: '600', marginBottom: 10, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 5, alignSelf: 'flex-start' },
   detailRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 15 },
   detailText: { marginLeft: 8, fontSize: 14 },
-  callButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', padding: 12, borderRadius: 10 },
+  callButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', height: 46, borderRadius: 23 },
   callButtonText: { color: '#fff', fontSize: 15, fontWeight: 'bold', marginLeft: 8 }
 });

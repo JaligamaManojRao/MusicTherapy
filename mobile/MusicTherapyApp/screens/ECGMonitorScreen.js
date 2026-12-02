@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { View, Text, StyleSheet, ScrollView, Dimensions } from 'react-native';
+import { View, StyleSheet, ScrollView, Dimensions } from 'react-native';
+import Text from '../components/Text';
 import { useTheme } from '../ThemeContext';
 import { API_HOST } from '../services/api';
 

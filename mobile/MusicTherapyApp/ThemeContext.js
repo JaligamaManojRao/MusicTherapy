@@ -1,66 +1,78 @@
-import React, { createContext, useState, useContext, useCallback, useMemo } from 'react';
-import { useColorScheme } from 'react-native';
+import React, { createContext, useState, useContext, useCallback, useMemo, useEffect } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const ThemeContext = createContext();
 
+// Ivory + brass: warm paper background, deep ink text, a single muted brass accent.
 const lightColors = {
-  primary: '#6366f1', // Indigo 500
-  primaryDark: '#4f46e5', // Indigo 600
-  background: '#fcfcfd',
-  card: '#ffffff',
-  text: '#0f172a', // Slate 900
-  textSecondary: '#64748b', // Slate 500
-  border: '#f1f5f9',
-  error: '#ef4444',
-  success: '#10b981',
-  accent: '#eef2ff',
-  glass: 'rgba(255, 255, 255, 0.8)',
+  primary: '#A8803E',      // brass
+  primaryDark: '#8A6830',  // deeper brass
+  ink: '#1F1B16',          // primary button fill
+  onInk: '#F6F2EA',        // text on ink
+  background: '#F6F2EA',   // ivory
+  card: '#FBF8F2',         // lighter paper
+  text: '#1F1B16',
+  textSecondary: '#7A7064',
+  border: '#E3DCCD',       // hairlines
+  error: '#9A4034',        // clay
+  success: '#5E7B5A',      // sage
+  accent: '#EFE6D4',       // soft brass tint
+  glass: 'rgba(251, 248, 242, 0.9)',
 };
 
+// Charcoal + champagne for dark mode
 const darkColors = {
-  primary: '#818cf8', // Indigo 400
-  primaryDark: '#6366f1', // Indigo 500
-  background: '#020617', // Slate 950
-  card: '#0f172a', // Slate 900
-  text: '#f8fafc', // Slate 50
-  textSecondary: '#94a3b8', // Slate 400
-  border: '#1e293b',
-  error: '#f87171',
-  success: '#34d399',
-  accent: '#1e1b4b',
-  glass: 'rgba(15, 23, 42, 0.8)',
+  primary: '#D1B07A',
+  primaryDark: '#B8965F',
+  ink: '#D1B07A',
+  onInk: '#141210',
+  background: '#141210',
+  card: '#1C1916',
+  text: '#F1EBDD',
+  textSecondary: '#A39A8A',
+  border: '#2E2A24',
+  error: '#D98578',
+  success: '#9DB898',
+  accent: '#2A241A',
+  glass: 'rgba(28, 25, 22, 0.9)',
+};
+
+export const fonts = {
+  display: 'CormorantGaramond_600SemiBold',
+  displayLight: 'CormorantGaramond_400Regular',
+  body: 'Inter_400Regular',
+  medium: 'Inter_500Medium',
+  semibold: 'Inter_600SemiBold',
 };
 
 export const ThemeProvider = ({ children }) => {
-  const systemColorScheme = useColorScheme();
-  const [isDarkMode, setIsDarkMode] = useState(systemColorScheme === 'dark');
+  // Ivory is the signature look, so it is the default; dark mode is an explicit choice in Settings
+  const [isDarkMode, setIsDarkMode] = useState(false);
+
+  useEffect(() => {
+    AsyncStorage.getItem('themeMode').then((v) => { if (v === 'dark') setIsDarkMode(true); }).catch(() => {});
+  }, []);
 
   const toggleTheme = useCallback(() => {
-    setIsDarkMode(prev => !prev);
+    setIsDarkMode(prev => {
+      AsyncStorage.setItem('themeMode', prev ? 'light' : 'dark').catch(() => {});
+      return !prev;
+    });
   }, []);
 
   // Memoised so consumers only re-render when the theme actually changes
   const theme = useMemo(() => ({
     dark: isDarkMode,
     colors: isDarkMode ? darkColors : lightColors,
-    radius: {
-      s: 8,
-      m: 12,
-      l: 20,
-      xl: 30,
-    },
-    shadow: isDarkMode ? {
+    fonts,
+    radius: { s: 6, m: 10, l: 14, xl: 20 },
+    // Luxury = restraint: almost no shadow, hairlines do the separating
+    shadow: {
       shadowColor: '#000',
-      shadowOffset: { width: 0, height: 4 },
-      shadowOpacity: 0.3,
-      shadowRadius: 10,
-      elevation: 5,
-    } : {
-      shadowColor: '#6366f1',
-      shadowOffset: { width: 0, height: 10 },
-      shadowOpacity: 0.08,
-      shadowRadius: 20,
-      elevation: 8,
+      shadowOffset: { width: 0, height: 1 },
+      shadowOpacity: isDarkMode ? 0.25 : 0.04,
+      shadowRadius: 3,
+      elevation: 0,
     },
     toggleTheme,
   }), [isDarkMode, toggleTheme]);

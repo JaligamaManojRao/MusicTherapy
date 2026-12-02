@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, FlatList, TextInput, Image, TouchableOpacity, ActivityIndicator, ScrollView } from 'react-native';
+import { View, StyleSheet, FlatList, TextInput, Image, TouchableOpacity, ActivityIndicator, ScrollView } from 'react-native';
+import Text from '../components/Text';
 import { Ionicons } from '@expo/vector-icons';
 import { searchMusic } from '../services/api';
 import { useTheme } from '../ThemeContext';
@@ -107,14 +108,14 @@ export default function MusicLibraryScreen() {
               style={[
                 styles.categoryBtn, 
                 { backgroundColor: colors.card, borderColor: colors.border },
-                selectedCategory === cat.id && { backgroundColor: colors.primary, borderColor: colors.primary }
+                selectedCategory === cat.id && { backgroundColor: colors.ink, borderColor: colors.ink }
               ]}
               onPress={() => handleCategoryPress(cat)}
             >
               <Text style={[
                 styles.categoryText, 
                 { color: colors.textSecondary },
-                selectedCategory === cat.id && { color: '#fff' }
+                selectedCategory === cat.id && { color: colors.onInk }
               ]}>{cat.name}</Text>
             </TouchableOpacity>
           ))}

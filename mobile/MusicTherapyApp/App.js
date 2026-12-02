@@ -4,6 +4,10 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createStackNavigator } from '@react-navigation/stack';
 import { Ionicons } from '@expo/vector-icons';
 import { View, ActivityIndicator } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
+import { useFonts } from 'expo-font';
+import { CormorantGaramond_400Regular, CormorantGaramond_600SemiBold } from '@expo-google-fonts/cormorant-garamond';
+import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold } from '@expo-google-fonts/inter';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AuthContext, AuthProvider } from './AuthContext';
@@ -23,11 +27,20 @@ import SettingsScreen from './screens/SettingsScreen';
 import WeeklyReportScreen from './screens/WeeklyReportScreen';
 
 const Stack = createStackNavigator();
+
+// Quiet chrome: ivory headers, serif titles, no shadow lines
+const headerOptions = (colors) => ({
+  headerStyle: { backgroundColor: colors.background, elevation: 0, shadowOpacity: 0, borderBottomWidth: 0 },
+  headerTintColor: colors.text,
+  headerTitleStyle: { fontFamily: 'CormorantGaramond_600SemiBold', fontSize: 22 },
+  headerBackTitleVisible: false,
+});
 const Tab = createBottomTabNavigator();
 
 function HomeStack() {
+  const { colors } = useTheme();
   return (
-    <Stack.Navigator screenOptions={{ headerShown: false }}>
+    <Stack.Navigator screenOptions={{ headerShown: false, ...headerOptions(colors) }}>
       <Stack.Screen name="HomeMain" component={HomeScreen} />
       <Stack.Screen
         name="VitalSigns"
@@ -81,8 +94,9 @@ function MainTabs() {
         },
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.textSecondary,
-        tabBarStyle: { paddingBottom: 6, paddingTop: 4, height: 62, borderTopWidth: 0, elevation: 12, shadowColor: '#000', shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: -4 } },
-        tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },
+        tabBarStyle: { paddingBottom: 6, paddingTop: 4, height: 62, backgroundColor: colors.background, borderTopWidth: 1, borderTopColor: colors.border, elevation: 0, shadowOpacity: 0 },
+        tabBarLabelStyle: { fontSize: 10, fontFamily: 'Inter_500Medium', letterSpacing: 0.8 },
+        ...headerOptions(colors),
         headerShown: true,
       })}
     >
@@ -98,7 +112,9 @@ function RootNavigator() {
   const { patientId, restoring } = React.useContext(AuthContext);
   const { dark, colors } = useTheme();
 
-  if (restoring) {
+  const [fontsLoaded] = useFonts({ CormorantGaramond_400Regular, CormorantGaramond_600SemiBold, Inter_400Regular, Inter_500Medium, Inter_600SemiBold });
+
+  if (restoring || !fontsLoaded) {
     return (
       <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: colors.background }}>
         <ActivityIndicator size="large" color={colors.primary} />
@@ -122,6 +138,7 @@ function RootNavigator() {
 
   return (
     <NavigationContainer theme={navTheme}>
+      <StatusBar style={dark ? 'light' : 'dark'} />
       {patientId ? (
         <MainTabs />
       ) : (

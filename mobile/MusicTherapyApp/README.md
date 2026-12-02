@@ -1,16 +1,26 @@
-# Music Therapy Mobile App
+# Music Therapy App (React Native + Expo)
 
-React Native mobile frontend for the Music Therapy System using Expo.
+Runs on **iOS, Android and web** from one codebase.
 
-## Setup Requirements
-- Node.js (v16+)
-- Expo CLI (`npm install -g expo-cli`)
-- For physical device: Expo Go app on your phone
+## Run
+```bash
+npm install
+npx expo start      # w = web · scan QR with Expo Go · i = iOS simulator · a = Android emulator
+```
+The backend must be running (see the repo root). The app finds the API automatically on the machine running `expo start`; override with `EXPO_PUBLIC_API_URL=http://<ip>:8080/api`.
 
-## Quick Start
-1. Navigate to directory: `cd mobile/MusicTherapyApp`
-2. Install dependencies: `npm install`
-3. Find your Mac's explicit internal IP address (e.g. 192.168.x.x) and replace localhost in `services/api.js`:
-   `const API_BASE_URL = 'http://YOUR_IP:8080/api';`
-4. Start the server: `npx expo start`
-5. Scan QR Code!
+## Structure
+```
+App.js / index.js        navigation (tabs + stacks), providers
+AuthContext.js           persistent login (AsyncStorage)
+ThemeContext.js          light/dark theme tokens
+components/              ui.js (buttons, cards, badges, breathing orb) · FeedbackSheet.js · Player.js (audio)
+screens/                 Login · Home · VitalSigns · TherapySession · MusicLibrary · History
+                         WeeklyReport · Specialists · Profile · Settings · (ECGMonitor — not linked)
+services/api.js          axios client + helpers
+```
+
+## Tips
+- Same Wi-Fi is required for a physical phone.
+- `npx expo install --fix` aligns Expo package versions.
+- See [USER_GUIDE.md](../../USER_GUIDE.md) for how to use each screen.
