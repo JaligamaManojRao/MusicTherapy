@@ -6,7 +6,7 @@ import { AuthContext } from '../AuthContext';
 import { useTheme } from '../ThemeContext';
 import { PrimaryButton, Eyebrow, space } from '../components/ui';
 
-export default function VitalSignsScreen({ navigation }) {
+export default function VitalSignsScreen({ navigation, route }) {
   const { colors } = useTheme();
   const { patientId } = useContext(AuthContext);
 
@@ -21,6 +21,12 @@ export default function VitalSignsScreen({ navigation }) {
 
   const [loading, setLoading] = useState(false);
   const [fetching, setFetching] = useState(true);
+
+  // Heart rate measured on the ECG screen
+  useEffect(() => {
+    const hr = route?.params?.heartRate;
+    if (hr) setHeartRate(String(hr));
+  }, [route?.params?.heartRate]);
 
   // Fetch patient profile
   useEffect(() => {
@@ -112,6 +118,8 @@ export default function VitalSignsScreen({ navigation }) {
           <Text style={[styles.profileValue, { color: colors.text }]}>{patient?.weight ? `${patient.weight} kg` : '65 kg'}</Text>
         </View>
       </View>
+
+      <PrimaryButton title="Measure heart rate with ECG sensor" variant="outline" icon="pulse-outline" onPress={() => navigation.navigate('ECGMonitor')} style={{ marginBottom: 20 }} />
 
       <View style={[styles.card, { backgroundColor: colors.card }]}>
         <View style={styles.row}>

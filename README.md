@@ -23,6 +23,7 @@ A mobile and web health app that reads a patient's vital signs, estimates their 
 - **Session feedback:** the user records how they feel afterwards plus a 1–5 star rating, which gives a **before/after** comparison.
 - **History and weekly report:** past sessions with anxiety badges, and a 7-day summary of sessions, time listened and how often music helped.
 - **Breathing guide:** an animated 4-second in / 4-second out guide on Home and during sessions.
+- **Real ECG sensor support:** an AD8232 + Arduino streams a live ECG; the app shows the waveform and heart rate and fills in your vitals (see [arduino/README.md](./arduino/README.md)). A built-in demo mode works without hardware.
 - **Light and dark mode**, persistent login and a Music Library tab.
 - Runs on **iOS, Android and web** from one codebase.
 
@@ -52,7 +53,7 @@ MusicTherapy/
 ├── mobile/MusicTherapyApp/   Expo app (screens, components, services)
 ├── database/                 schema.sql + sample_data.sql
 ├── postman/                  Postman collection + environment
-├── arduino/                  (placeholder) AD8232 ECG sensor sketch
+├── arduino/                  AD8232 ECG sensor: Arduino sketch + serial→WebSocket bridge (ecg_bridge.py)
 ├── docker-compose.yml        MySQL + API in one command
 ├── README.md                 ← you are here
 ├── USER_GUIDE.md             how to use the app
@@ -101,10 +102,10 @@ This is a **rule-based** engine, not a machine-learning model. It is simple, exp
 
 ## ⚠️ Known Limitations
 - **Login is email-only** (no password or token). It is fine for a demo, but add real authentication before real patients use it.
-- **Vitals are entered by hand.** The ECG screen and `wsa.py` simulate data, and the AD8232 Arduino sketch is not written yet.
+- **Only heart rate can come from a sensor** (AD8232 ECG). Blood pressure, SpO₂, temperature and GSR are still typed in. The Arduino sketch has not been tested on a physical board yet.
 - **HRV is an estimate**, not a measurement.
 - **Spotify** needs the app owner to have Premium (otherwise the API returns 403). The app falls back to iTunes automatically.
 - Music is not a substitute for medical treatment.
 
 ## 🔭 Future Work
-Real sensor integration (AD8232 ECG, GSR), a machine-learning anxiety classifier, JWT authentication, cloud deployment, push-notification reminders, and doctor-facing dashboards.
+More sensors (GSR, temperature, SpO₂), a machine-learning anxiety classifier, JWT authentication, cloud deployment, push-notification reminders, and doctor-facing dashboards.

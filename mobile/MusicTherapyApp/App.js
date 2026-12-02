@@ -25,6 +25,7 @@ import ProfileScreen from './screens/ProfileScreen';
 import SpecialistsScreen from './screens/SpecialistsScreen';
 import SettingsScreen from './screens/SettingsScreen';
 import WeeklyReportScreen from './screens/WeeklyReportScreen';
+import ECGMonitorScreen from './screens/ECGMonitorScreen';
 
 const Stack = createStackNavigator();
 
@@ -46,6 +47,11 @@ function HomeStack() {
         name="VitalSigns"
         component={VitalSignsScreen}
         options={{ headerShown: true, title: 'Enter Vital Signs' }}
+      />
+      <Stack.Screen
+        name="ECGMonitor"
+        component={ECGMonitorScreen}
+        options={{ headerShown: true, title: 'Live ECG' }}
       />
       <Stack.Screen
         name="TherapySession"

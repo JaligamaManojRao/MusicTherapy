@@ -66,8 +66,16 @@ npx expo start
 
 The app finds the API automatically, so no IP editing is needed. To override: `EXPO_PUBLIC_API_URL=http://<ip>:8080/api npx expo start`.
 
+## 4. Optional: ECG sensor
+See **[arduino/README.md](./arduino/README.md)** for wiring and flashing. To try it without hardware:
+```bash
+cd arduino && python3 -m venv venv && source venv/bin/activate && pip install -r requirements.txt
+python ecg_bridge.py --simulate
+```
+Then in the app: **Home → Log vitals → Measure heart rate with ECG sensor**.
+
 ## Order to start things
-1. Database (Docker or MySQL) → 2. Backend → 3. Expo app.
+1. Database (Docker or MySQL) → 2. Backend → 3. Expo app → 4. (optional) ECG bridge.
 
 ## Troubleshooting
 | Problem | Fix |

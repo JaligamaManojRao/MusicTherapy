@@ -28,6 +28,8 @@ Open **Home → Log vitals** and fill in all six readings:
 | Body temp (**°F**) | 97–99 | 90–110 |
 | GSR (µS) | higher = more stress | 0–100 |
 
+**Have an ECG sensor?** Tap **Measure heart rate with ECG sensor**, wait for a steady BPM, then **Use this heart rate** to fill the field (setup: `arduino/README.md`; a demo signal is available without hardware).
+
 Switch **"Current foot related issue"** on if your feet are bothering you right now (this can trigger the Kansya Thali recommendation). Tap **Save Vital Signs**.
 
 ## 4. Start a therapy session
